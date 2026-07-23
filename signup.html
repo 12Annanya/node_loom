@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up | NodeLoom</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://unpkg.com/aos@next/dist/aos.css" />
+    <link rel="icon" href="./search_8036064.png" type="image/x-icon">
+    <style>
+        .signup-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: calc(90vh - 6rem);
+            padding: 2rem;
+        }
+
+        .signup-card {
+            background: linear-gradient(135deg, #232323 80%, #181818 100%);
+            border: 1.5px solid #232323;
+            border-radius: 2rem;
+            box-shadow: 0 8px 32px 0 rgba(10,132,255,0.10), 0 1.5px 8px 0 rgba(138,43,226,0.08);
+            padding: 3rem;
+            max-width: 500px;
+            width: 100%;
+            margin: 2rem 0;
+        }
+
+        .signup-header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .signup-header h1 {
+            font-size: 2.5rem;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            background: rgba(36,36,36,0.95);
+            border: 1.5px solid #2a2a2a;
+            border-radius: 0.7rem;
+            color: #e0e0e0;
+            font-size: 1rem;
+            transition: all 0.2s ease;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: #5300a0;
+            box-shadow: 0 0 0 3px rgba(83, 0, 160, 0.1);
+        }
+
+        .input-field::placeholder {
+            color: #666;
+        }
+
+        .signup-form label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #bdbdbd;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .error-message {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1.5px solid rgba(239, 68, 68, 0.3);
+            border-radius: 0.7rem;
+            padding: 1rem;
+            color: #ef4444;
+            margin-bottom: 1rem;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1 class="logo" data-aos="fade-down" data-aos-duration="1500">NodeLoom</h1>
+            <nav>
+                <a href="index.html" data-aos="fade-down" data-aos-duration="1500">Home</a>
+                <a href="wallet.html" data-aos="fade-down" data-aos-duration="1600">Wallet</a>
+                <a href="transact.html" data-aos="fade-down" data-aos-duration="1700">Transact</a>
+                <a href="history.html" data-aos="fade-down" data-aos-duration="1750">History</a>
+                <a href="support.html" data-aos="fade-down" data-aos-duration="1900">Support</a>
+            </nav>
+            <a href="signin.html" class="btn-signin" data-aos="fade-down" data-aos-duration="1500">Account</a>
+        </header>
+
+        <main>
+            <div class="signup-container">
+                <div class="signup-card" data-aos="fade-zoom-in" data-aos-easing="ease-in-back" data-aos-delay="300" data-aos-offset="0">
+                    <div class="signup-header">
+                        <h1>Create Account</h1>
+                        <p class="description">Sign up to create your wallet</p>
+                    </div>
+
+                    <div id="error-message" class="error-message"></div>
+
+                    <form class="signup-form" id="signup-form">
+                        <label for="userid">User ID</label>
+                        <input type="text" id="userid" name="userid" placeholder="Choose a User ID" class="input-field" required>
+                        
+                        <label for="password">Password</label>
+                        <input type="password" id="password" name="password" placeholder="Create a password (min 6 characters)" class="input-field" required>
+                        
+                        <label for="confirm-password">Confirm Password</label>
+                        <input type="password" id="confirm-password" name="confirm-password" placeholder="Confirm your password" class="input-field" required>
+                        
+                        <div style="display: flex; flex-direction: column; gap: 1rem; margin-top: 2rem;">
+                            <button type="submit" class="btn-signing-main" style="width: 100%; padding: 1rem; font-size: 1rem;">Continue</button>
+                            <a href="signin.html" class="btn-get-started" style="text-align: center; padding: 1rem; font-size: 1rem;">Already have an account? Sign In</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://unpkg.com/aos@next/dist/aos.js"></script>
+    <script>
+        AOS.init();
+
+        function showError(message) {
+            const errorEl = document.getElementById('error-message');
+            errorEl.textContent = message;
+            errorEl.style.display = 'block';
+        }
+
+        // Sign Up form submission
+        document.getElementById('signup-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const userid = document.getElementById('userid').value.trim();
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirm-password').value;
+
+            if (password !== confirmPassword) {
+                showError('Passwords do not match!');
+                return;
+            }
+
+            if (password.length < 6) {
+                showError('Password must be at least 6 characters long!');
+                return;
+            }
+
+            // Check if user already exists
+            const userData = localStorage.getItem(`user_${userid}`);
+            if (userData) {
+                showError('User ID already exists! Please choose another one.');
+                return;
+            }
+
+            // Save user credentials temporarily (will be saved after seed phrase generation)
+            sessionStorage.setItem('temp_userid', userid);
+            sessionStorage.setItem('temp_password', password);
+
+            // Redirect to seedphrase generation
+            window.location.href = 'seedphrase.html';
+        });
+    </script>
+</body>
+</html>

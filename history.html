@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transaction History | NodeLoom</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" href="./search_8036064.png" type="image/x-icon">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1 class="logo">NodeLoom</h1>
+            <nav>
+                <a href="index.html">Home</a>
+                <a href="wallet.html">Wallet</a>
+                <a href="transact.html">Transact</a>
+                <a href="history.html">History</a>
+                <a href="support.html">Support</a>
+            </nav>
+            <a href="signin.html" class="btn-signin">Account</a>
+        </header>
+        <main>
+            <div class="content">
+                <h1>Transaction History</h1>
+                <p class="description">View your transaction history across all cryptocurrencies.</p>
+                
+                <!-- Login prompt -->
+                <div id="login-prompt" style="display: none; text-align: center; padding: 3rem; background: linear-gradient(135deg, #232323 80%, #181818 100%); border: 1.5px solid #232323; border-radius: 2rem; max-width: 600px; margin: 2rem auto;">
+                    <h2 style="margin-bottom: 1rem;">Please Login First</h2>
+                    <p style="color: gray; margin-bottom: 2rem;">You need to be logged in to view your transaction history.</p>
+                    <a href="signin.html" class="btn-signing-main" style="padding: 1rem 2rem; font-size: 1rem; text-decoration: none; display: inline-block;">Go to Sign In</a>
+                </div>
+
+                <!-- History content -->
+                <section class="wallet-section" id="history-content" style="display: none;">
+                    <div class="wallet-card">
+                        <div class="wallet-toolbar" style="margin-bottom: 1rem;">
+                            <select id="currency-filter" class="btn-get-started btn-small" style="padding: 0.5rem 1rem; font-size: 0.9rem; cursor: pointer;">
+                                <option value="ALL">All Currencies</option>
+                                <option value="BTC">Bitcoin (BTC)</option>
+                                <option value="ETH">Ethereum (ETH)</option>
+                                <option value="SOL">Solana (SOL)</option>
+                                <option value="DOGE">Dogecoin (DOGE)</option>
+                            </select>
+                            <select id="status-filter" class="btn-get-started btn-small" style="padding: 0.5rem 1rem; font-size: 0.9rem; cursor: pointer; margin-left: 0.5rem;">
+                                <option value="ALL">All Status</option>
+                                <option value="pending">Pending</option>
+                                <option value="success">Success</option>
+                                <option value="failed">Failed</option>
+                            </select>
+                        </div>
+                        <table class="wallet-table">
+                            <thead>
+                                <tr>
+                                    <th class="wallet-col-date">Date</th>
+                                    <th class="wallet-col-type">Type</th>
+                                    <th class="wallet-col-currency">Currency</th>
+                                    <th class="wallet-col-amount">Amount</th>
+                                    <th class="wallet-col-address">Address</th>
+                                    <th class="wallet-col-status">Status</th>
+                                    <th class="wallet-col-txid">Transaction ID</th>
+                                </tr>
+                            </thead>
+                            <tbody id="history-tbody">
+                                <tr>
+                                    <td colspan="7" style="text-align: center; padding: 2rem; color: gray;">
+                                        No transactions yet. Transactions will appear here once you make a payment.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+    <script>
+    (function () {
+        const COIN_META = {
+            'BTC': { name: 'Bitcoin', symbol: 'BTC' },
+            'ETH': { name: 'Ethereum', symbol: 'ETH' },
+            'SOL': { name: 'Solana', symbol: 'SOL' },
+            'DOGE': { name: 'Dogecoin', symbol: 'DOGE' }
+        };
+
+        function formatDate(timestamp) {
+            const date = new Date(timestamp);
+            return date.toLocaleString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function formatAddress(address) {
+            if (!address) return '—';
+            if (address.length > 20) {
+                return address.substring(0, 10) + '...' + address.substring(address.length - 8);
+            }
+            return address;
+        }
+
+        function getStatusBadge(status) {
+            const badges = {
+                'pending': '<span style="color: #f59e0b; background: rgba(245, 158, 11, 0.1); padding: 0.3rem 0.8rem; border-radius: 0.5rem; font-size: 0.85rem;">Pending</span>',
+                'success': '<span style="color: #22c55e; background: rgba(34, 197, 94, 0.1); padding: 0.3rem 0.8rem; border-radius: 0.5rem; font-size: 0.85rem;">Success</span>',
+                'failed': '<span style="color: #ef4444; background: rgba(239, 68, 68, 0.1); padding: 0.3rem 0.8rem; border-radius: 0.5rem; font-size: 0.85rem;">Failed</span>'
+            };
+            return badges[status] || badges['pending'];
+        }
+
+        function getTransactions() {
+            const userid = localStorage.getItem('currentUser');
+            if (!userid) return [];
+            
+            const transactions = localStorage.getItem(`transactions_${userid}`);
+            if (!transactions) return [];
+            
+            try {
+                return JSON.parse(transactions).sort((a, b) => b.timestamp - a.timestamp);
+            } catch (e) {
+                console.error('Error parsing transactions:', e);
+                return [];
+            }
+        }
+
+        function renderTransactions() {
+            const tbody = document.getElementById('history-tbody');
+            const allTransactions = getTransactions();
+            
+            const currencyFilter = document.getElementById('currency-filter').value;
+            const statusFilter = document.getElementById('status-filter').value;
+            
+            let filteredTransactions = allTransactions;
+            
+            if (currencyFilter !== 'ALL') {
+                filteredTransactions = filteredTransactions.filter(tx => tx.currency === currencyFilter);
+            }
+            
+            if (statusFilter !== 'ALL') {
+                filteredTransactions = filteredTransactions.filter(tx => tx.status === statusFilter);
+            }
+
+            if (filteredTransactions.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 2rem; color: gray;">
+                            No transactions found matching the selected filters.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = '';
+            filteredTransactions.forEach(tx => {
+                const tr = document.createElement('tr');
+                const coinInfo = COIN_META[tx.currency] || { name: tx.currency, symbol: tx.currency };
+                const typeText = tx.type === 'send' ? 'Sent' : 'Received';
+                const typeColor = tx.type === 'send' ? '#ef4444' : '#22c55e';
+                
+                tr.innerHTML = `
+                    <td class="wallet-col-date">${formatDate(tx.timestamp)}</td>
+                    <td class="wallet-col-type" style="color: ${typeColor};">${typeText}</td>
+                    <td class="wallet-col-currency">${coinInfo.name} (${coinInfo.symbol})</td>
+                    <td class="wallet-col-amount" style="font-variant-numeric: tabular-nums;">${tx.amount} ${tx.currency}</td>
+                    <td class="wallet-col-address" style="font-family: monospace; font-size: 0.85rem;" title="${tx.address}">${formatAddress(tx.address)}</td>
+                    <td class="wallet-col-status">${getStatusBadge(tx.status)}</td>
+                    <td class="wallet-col-txid" style="font-family: monospace; font-size: 0.8rem;" title="${tx.txid || 'N/A'}">${tx.txid ? formatAddress(tx.txid) : '—'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function checkLoginStatus() {
+            const currentUser = localStorage.getItem('currentUser');
+            const loginPrompt = document.getElementById('login-prompt');
+            const historyContent = document.getElementById('history-content');
+            
+            if (!currentUser) {
+                if (loginPrompt) loginPrompt.style.display = 'block';
+                if (historyContent) historyContent.style.display = 'none';
+            } else {
+                if (loginPrompt) loginPrompt.style.display = 'none';
+                if (historyContent) historyContent.style.display = 'block';
+                renderTransactions();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            checkLoginStatus();
+            
+            document.getElementById('currency-filter').addEventListener('change', renderTransactions);
+            document.getElementById('status-filter').addEventListener('change', renderTransactions);
+        });
+    })();
+    </script>
+    <style>
+        .wallet-col-date { text-align: left; width: 15%; }
+        .wallet-col-type { text-align: left; width: 8%; }
+        .wallet-col-currency { text-align: left; width: 12%; }
+        .wallet-col-amount { text-align: right; width: 10%; font-variant-numeric: tabular-nums; }
+        .wallet-col-address { text-align: left; width: 20%; overflow: hidden; text-overflow: ellipsis; }
+        .wallet-col-status { text-align: center; width: 10%; }
+        .wallet-col-txid { text-align: left; width: 15%; overflow: hidden; text-overflow: ellipsis; }
+    </style>
+</body>
+</html>
+

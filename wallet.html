@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wallet | NodeLoom</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1 class="logo">NodeLoom</h1>
+            <nav>
+                <a href="index.html">Home</a>
+                <a href="wallet.html">Wallet</a>
+                <a href="transact.html">Transact</a>
+                <a href="history.html">History</a>
+                <a href="support.html">Support</a>
+            </nav>
+            <a href="signin.html" class="btn-signin">Account</a>
+        </header>
+        <main>
+            <div class="content">
+                <h1>Your Wallet</h1>
+                <p class="description">View your balances and manage your assets securely.</p>
+                
+                <!-- Login prompt -->
+                <div id="login-prompt" style="display: none; text-align: center; padding: 3rem; background: linear-gradient(135deg, #232323 80%, #181818 100%); border: 1.5px solid #232323; border-radius: 2rem; max-width: 600px; margin: 2rem auto;">
+                    <h2 style="margin-bottom: 1rem;">Please Login First</h2>
+                    <p style="color: gray; margin-bottom: 2rem;">You need to be logged in to view your wallet balances.</p>
+                    <a href="signin.html" class="btn-signing-main" style="padding: 1rem 2rem; font-size: 1rem; text-decoration: none; display: inline-block;">Go to Sign In</a>
+                </div>
+
+                <!-- Wallet content -->
+                <section class="wallet-section" id="wallet-content" style="display: none;">
+                    <div class="wallet-card">
+                        <div class="wallet-toolbar">
+                            <button id="wallet-refresh-all" class="btn-get-started btn-small" aria-label="Refresh All">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="22" height="22" style="vertical-align:middle;"><path d="M552 256L408 256C398.3 256 389.5 250.2 385.8 241.2C382.1 232.2 384.1 221.9 391 215L437.7 168.3C362.4 109.7 253.4 115 184.2 184.2C109.2 259.2 109.2 380.7 184.2 455.7C259.2 530.7 380.7 530.7 455.7 455.7C463.9 447.5 471.2 438.8 477.6 429.6C487.7 415.1 507.7 411.6 522.2 421.7C536.7 431.8 540.2 451.8 530.1 466.3C521.6 478.5 511.9 490.1 501 501C401 601 238.9 601 139 501C39.1 401 39 239 139 139C233.3 44.7 382.7 39.4 483.3 122.8L535 71C541.9 64.1 552.2 62.1 561.2 65.8C570.2 69.5 576 78.3 576 88L576 232C576 245.3 565.3 256 552 256z"/></svg>
+                            </button>
+                        </div>
+                        <table class="wallet-table">
+                            <thead>
+                                <tr>
+                                    <th class="wallet-col-asset">Cryptocurrency</th>
+                                    <th class="wallet-col-price">Price</th>
+                                    <th class="wallet-col-balance">Balance</th>
+                                    <th class="wallet-col-value">Value (USD)</th>
+                                    <th class="wallet-col-pl">24h P/L</th>
+                                    <th class="wallet-col-address">Address</th>
+                                    <th class="wallet-col-actions">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="wallet-tbody"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+    <script>
+    (function () {
+        const COIN_META = [
+            { symbol: 'BTC', name: 'Bitcoin', priceId: 'bitcoin', decimals: 8 },
+            { symbol: 'ETH', name: 'Ethereum', priceId: 'ethereum', decimals: 18 },
+            { symbol: 'SOL', name: 'Solana', priceId: 'solana', decimals: 9 },
+            { symbol: 'DOGE', name: 'Dogecoin', priceId: 'dogecoin', decimals: 8 }
+        ];
+
+        // Hash function using Web Crypto API
+        async function hashString(str) {
+            const encoder = new TextEncoder();
+            const data = encoder.encode(str);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        // Base58 character set (excluding 0, O, I, l)
+        const BASE58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+
+        // Simple Base58-like encoding helper
+        function encodeBase58Like(hashStr) {
+            let result = '';
+            for (let i = 0; i < hashStr.length; i += 2) {
+                const byte = parseInt(hashStr.substr(i, 2), 16);
+                result += BASE58[byte % BASE58.length];
+            }
+            return result;
+        }
+
+        // Derive address from seed phrase for a specific cryptocurrency
+        async function deriveAddress(seedPhrase, symbol) {
+            const userid = localStorage.getItem('currentUser');
+            if (!userid) return null;
+
+            // Check if already derived and stored
+            const storageKey = `derived_addr_${userid}_${symbol}`;
+            const stored = localStorage.getItem(storageKey);
+            if (stored) return stored;
+
+            // Derive deterministic address from seed phrase using multiple hash iterations
+            const seedWithSymbol = seedPhrase + '_' + symbol + '_' + userid;
+            let hash = await hashString(seedWithSymbol);
+            
+            // Additional hash for better distribution
+            hash = await hashString(hash + symbol);
+            
+            let address = '';
+            
+            // Generate address based on cryptocurrency format
+            switch(symbol) {
+                case 'BTC':
+                    // Bitcoin address format: starts with 1, ~34 chars, alphanumeric
+                    const btcEncoded = encodeBase58Like(hash);
+                    address = '1' + btcEncoded.substring(0, 33);
+                    break;
+                case 'ETH':
+                    // Ethereum address format: starts with 0x, 42 chars total (40 hex chars)
+                    address = '0x' + hash.substring(0, 40);
+                    break;
+                case 'SOL':
+                    // Solana address format: Base58, ~44 chars
+                    const solHash = await hashString(hash + 'SOL');
+                    const solEncoded = encodeBase58Like(solHash);
+                    address = solEncoded.substring(0, 44);
+                    break;
+                case 'DOGE':
+                    // Dogecoin address format: starts with D, ~34 chars, alphanumeric
+                    const dogeHash = await hashString(hash + 'DOGE');
+                    const dogeEncoded = encodeBase58Like(dogeHash);
+                    address = 'D' + dogeEncoded.substring(0, 33);
+                    break;
+                default:
+                    return null;
+            }
+
+            // Store the derived address
+            localStorage.setItem(storageKey, address);
+            return address;
+        }
+
+        // Get address for current logged-in user's cryptocurrency
+        async function getStoredAddress(symbol) {
+            const userid = localStorage.getItem('currentUser');
+            if (!userid) return null;
+
+            // Get seed phrase for this user
+            const seedPhrase = localStorage.getItem(`seedPhrase_${userid}`);
+            if (!seedPhrase) {
+                console.error('No seed phrase found for user');
+                return null;
+            }
+
+            // Derive address from seed phrase
+            return await deriveAddress(seedPhrase, symbol);
+        }
+
+        // Get all addresses for current user (derived from seed phrase)
+        async function getAllDerivedAddresses() {
+            const userid = localStorage.getItem('currentUser');
+            if (!userid) return {};
+
+            const seedPhrase = localStorage.getItem(`seedPhrase_${userid}`);
+            if (!seedPhrase) return {};
+
+            const addresses = {};
+            for (const meta of COIN_META) {
+                addresses[meta.symbol] = await deriveAddress(seedPhrase, meta.symbol);
+            }
+            return addresses;
+        }
+
+        function formatNumber(num, options) {
+            try { return new Intl.NumberFormat('en-US', options).format(num); }
+            catch (_e) { return String(num); }
+        }
+
+        async function fetchPrices() {
+            const ids = COIN_META.map(c => c.priceId).join(',');
+            const url = `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true`;
+            const res = await fetch(url);
+            if (!res.ok) throw new Error('Failed to fetch prices');
+            return res.json();
+        }
+
+        async function fetchBtcBalance(symbol, address) {
+            try {
+                const res = await fetch(`https://blockstream.info/api/address/${address}`);
+                if (!res.ok) {
+                    // Address might not exist on blockchain yet (new wallet) - return 0
+                    if (res.status === 404 || res.status === 400) {
+                        return 0;
+                    }
+                    throw new Error('BTC address fetch failed');
+                }
+                const data = await res.json();
+                const funded = (data.chain_stats?.funded_txo_sum || 0);
+                const spent = (data.chain_stats?.spent_txo_sum || 0);
+                const confirmedSats = funded - spent;
+                return confirmedSats / 1e8; // BTC
+            } catch (e) {
+                // If address doesn't exist or other error, return 0 balance
+                console.warn(`BTC balance fetch warning for ${address}:`, e.message);
+                return 0;
+            }
+        }
+
+        async function fetchEthBalance(symbol, address) {
+            if (!address) return 0;
+            try {
+                // Use Etherscan API
+                const apiKey = "GZYKFSWQH4193RRECPZP8Y28KPBS9TKD8P"; // User's Etherscan API key
+                const url = `https://api.etherscan.io/api?module=account&action=balance&address=${address}&tag=latest&apikey=${apiKey}`;
+                const res = await fetch(url);
+                if (!res.ok) {
+                    console.warn(`ETH balance fetch failed for ${address}: HTTP ${res.status}`);
+                    return 0;
+                }
+                const data = await res.json();
+                if (data.status !== "1" || !data.result) {
+                    // Invalid address or API error - return 0 balance
+                    console.warn(`ETH API returned error for ${address}:`, data.message || 'Unknown error');
+                    return 0;
+                }
+                const balanceWei = BigInt(data.result);
+                const balance = Number(balanceWei) / 1e18;
+                return balance; // ETH
+            } catch (e) {
+                // Network error or other issue - return 0 balance
+                console.warn(`ETH balance fetch error for ${address}:`, e.message);
+                return 0;
+            }
+        }
+
+        async function fetchSolBalance(symbol, address) {
+            if (!address) return 0;
+            try {
+                const res = await fetch(`https://public-api.solscan.io/account/${address}`);
+                if (!res.ok) throw new Error('SOL address fetch failed');
+                const data = await res.json();
+                const lamports = typeof data?.lamports === 'number' ? data.lamports : 0;
+                return lamports / 1e9; // SOL
+            } catch (e) {
+                console.error('SOL fetch error:', e);
+                return 0;
+            }
+        }
+
+        async function fetchDogeBalance(symbol, address) {
+            if (!address) return 0;
+            try {
+                const url = `https://api.blockchair.com/dogecoin/dashboards/address/${address}`;
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('DOGE address fetch failed');
+                const data = await res.json();
+                const entry = data?.data?.[address]?.address;
+                const balance = entry?.balance ? parseFloat(entry.balance) / 1e8 : 0;
+                return balance; // DOGE
+            } catch (e) {
+                console.error('DOGE fetch error:', e);
+                return 0;
+            }
+        }
+
+        const fetchers = {
+            BTC: fetchBtcBalance,
+            ETH: fetchEthBalance,
+            SOL: fetchSolBalance,
+            DOGE: fetchDogeBalance
+        };
+
+        async function renderRows() {
+            const tbody = document.getElementById('wallet-tbody');
+            tbody.innerHTML = '';
+            
+            // Get all derived addresses for current user
+            const addresses = await getAllDerivedAddresses();
+            
+            COIN_META.forEach(meta => {
+                const address = addresses[meta.symbol] || '—';
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="wallet-col-asset">${meta.name} (${meta.symbol})</td>
+                    <td class="wallet-col-price" id="price-${meta.symbol}">—</td>
+                    <td class="wallet-col-balance" id="bal-${meta.symbol}">—</td>
+                    <td class="wallet-col-value" id="usd-${meta.symbol}">—</td>
+                    <td class="wallet-col-pl" id="pl-${meta.symbol}">—</td>
+                    <td class="wallet-col-address wallet-address"><code class="truncate" id="addr-${meta.symbol}" title="${address}">${address}</code></td>
+                    <td class="wallet-col-actions">
+                        <div class="wallet-actions">
+                            <a id="send-${meta.symbol}" href="transact.html?currency=${meta.symbol}${address && address !== '—' ? `&address=${address}` : ''}" class="btn-get-started btn-small">Send</a>
+                            <button id="ref-${meta.symbol}" class="btn-get-started btn-small" aria-label="Refresh">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="18" height="18" style="vertical-align:middle;"><path d="M552 256L408 256C398.3 256 389.5 250.2 385.8 241.2C382.1 232.2 384.1 221.9 391 215L437.7 168.3C362.4 109.7 253.4 115 184.2 184.2C109.2 259.2 109.2 380.7 184.2 455.7C259.2 530.7 380.7 530.7 455.7 455.7C463.9 447.5 471.2 438.8 477.6 429.6C487.7 415.1 507.7 411.6 522.2 421.7C536.7 431.8 540.2 451.8 530.1 466.3C521.6 478.5 511.9 490.1 501 501C401 601 238.9 601 139 501C39.1 401 39 239 139 139C233.3 44.7 382.7 39.4 483.3 122.8L535 71C541.9 64.1 552.2 62.1 561.2 65.8C570.2 69.5 576 78.3 576 88L576 232C576 245.3 565.3 256 552 256z"/></svg>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function wireActions(prices) {
+            COIN_META.forEach(meta => {
+                const refBtn = document.getElementById(`ref-${meta.symbol}`);
+                if (refBtn) {
+                    refBtn.addEventListener('click', () => refreshOne(meta, prices));
+                }
+            });
+        }
+
+        async function refreshOne(meta, prices) {
+            const priceEl = document.getElementById(`price-${meta.symbol}`);
+            const balEl = document.getElementById(`bal-${meta.symbol}`);
+            const usdEl = document.getElementById(`usd-${meta.symbol}`);
+            const plEl = document.getElementById(`pl-${meta.symbol}`);
+            const addr = await getStoredAddress(meta.symbol);
+
+            // Update price
+            const priceUsd = prices?.[meta.priceId]?.usd || 0;
+            if (priceEl) {
+                if (priceUsd > 0) {
+                    priceEl.textContent = `$${formatNumber(priceUsd, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                } else {
+                    priceEl.textContent = '—';
+                }
+            }
+
+            // Update 24h change
+            const change = prices?.[meta.priceId]?.usd_24h_change || 0;
+            const sign = change >= 0 ? '+' : '';
+            plEl.textContent = `${sign}${(change).toFixed(2)}%`;
+            plEl.style.color = change >= 0 ? '#22c55e' : '#ef4444';
+
+            if (!addr) {
+                balEl.textContent = '—';
+                usdEl.textContent = '—';
+                return;
+            }
+
+            balEl.textContent = '…';
+            usdEl.textContent = '…';
+            try {
+                const fetcher = fetchers[meta.symbol];
+                const balance = await fetcher(meta.symbol, addr);
+                const valueUsd = balance * priceUsd;
+                
+                // Format balance based on currency decimals
+                let balanceFormatted;
+                if (balance === 0) {
+                    balanceFormatted = '0.00';
+                } else if (balance < 0.01) {
+                    balanceFormatted = balance.toFixed(meta.decimals);
+                } else {
+                    balanceFormatted = formatNumber(balance, { minimumFractionDigits: 2, maximumFractionDigits: 8 });
+                }
+                
+                balEl.textContent = balanceFormatted;
+                usdEl.textContent = `$${formatNumber(valueUsd, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            } catch (e) {
+                console.error(`${meta.symbol} refresh failed`, e);
+                // Show 0 balance instead of Error for new/unused addresses
+                balEl.textContent = '0.00';
+                usdEl.textContent = '$0.00';
+                plEl.textContent = '—';
+                plEl.style.color = '';
+            }
+        }
+
+        async function refreshAll() {
+            let prices;
+            try {
+                prices = await fetchPrices();
+            } catch (e) {
+                console.error('Price fetch failed', e);
+                prices = {};
+            }
+            wireActions(prices);
+            for (const meta of COIN_META) {
+                await refreshOne(meta, prices);
+            }
+        }
+
+        // Check login status
+        async function checkLoginStatus() {
+            const currentUser = localStorage.getItem('currentUser');
+            const loginPrompt = document.getElementById('login-prompt');
+            const walletContent = document.getElementById('wallet-content');
+            
+            if (!currentUser) {
+                // Not logged in - show prompt
+                if (loginPrompt) loginPrompt.style.display = 'block';
+                if (walletContent) walletContent.style.display = 'none';
+            } else {
+                // Check if user has seed phrase
+                const seedPhrase = localStorage.getItem(`seedPhrase_${currentUser}`);
+                if (!seedPhrase) {
+                    // User exists but no seed phrase - redirect to sign up
+                    alert('Account not fully set up. Please complete signup first.');
+                    window.location.href = 'signup.html';
+                    return;
+                }
+                
+                // Logged in - show wallet
+                if (loginPrompt) loginPrompt.style.display = 'none';
+                if (walletContent) walletContent.style.display = 'block';
+                
+                // Load wallet data
+                const tbody = document.getElementById('wallet-tbody');
+                if (tbody) {
+                    await renderRows();
+                    await refreshAll();
+                }
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await checkLoginStatus();
+            const refreshAllBtn = document.getElementById('wallet-refresh-all');
+            if (refreshAllBtn) refreshAllBtn.addEventListener('click', async () => {
+                await refreshAll();
+            });
+        });
+    })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transact | NodeLoom</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://unpkg.com/aos@next/dist/aos.css" />
+    <link rel="icon" href="./search_8036064.png" type="image/x-icon">
+    <style>
+        .transaction-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: calc(90vh - 6rem);
+            padding: 2rem;
+        }
+
+        .transaction-card {
+            background: linear-gradient(135deg, #232323 80%, #181818 100%);
+            border: 1.5px solid #232323;
+            border-radius: 2rem;
+            box-shadow: 0 8px 32px 0 rgba(10,132,255,0.10), 0 1.5px 8px 0 rgba(138,43,226,0.08);
+            padding: 3rem;
+            max-width: 600px;
+            width: 100%;
+            margin: 2rem 0;
+        }
+
+        .transaction-header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .transaction-header h1 {
+            font-size: 2.5rem;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+        }
+
+        .transaction-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid #2a2a2a;
+        }
+
+        .transaction-tab {
+            flex: 1;
+            padding: 1rem;
+            background: none;
+            border: none;
+            color: gray;
+            font-size: 1.1rem;
+            font-weight: 500;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s ease;
+        }
+
+        .transaction-tab.active {
+            color: #5300a0;
+            border-bottom-color: #5300a0;
+        }
+
+        .transaction-tab:hover {
+            color: #e0e0e0;
+        }
+
+        .transaction-form {
+            display: none;
+        }
+
+        .transaction-form.active {
+            display: block;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            background: rgba(36,36,36,0.95);
+            border: 1.5px solid #2a2a2a;
+            border-radius: 0.7rem;
+            color: #e0e0e0;
+            font-size: 1rem;
+            transition: all 0.2s ease;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: #5300a0;
+            box-shadow: 0 0 0 3px rgba(83, 0, 160, 0.1);
+        }
+
+        .input-field::placeholder {
+            color: #666;
+        }
+
+        .input-field:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .transaction-form label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #bdbdbd;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .currency-selector {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .currency-btn {
+            flex: 1;
+            padding: 0.8rem;
+            background: rgba(36,36,36,0.95);
+            border: 1.5px solid #2a2a2a;
+            border-radius: 0.7rem;
+            color: #e0e0e0;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .currency-btn.active {
+            background: #5300a0;
+            border-color: #5300a0;
+        }
+
+        .currency-btn:hover {
+            border-color: #5300a0;
+        }
+
+        .receive-address-display {
+            background: rgba(36,36,36,0.95);
+            border: 1.5px solid #2a2a2a;
+            border-radius: 0.7rem;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            word-break: break-all;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            font-size: 0.9rem;
+            color: #e0e0e0;
+            position: relative;
+        }
+
+        .copy-btn-inline {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            background: rgba(83, 0, 160, 0.3);
+            border: 1px solid #5300a0;
+            border-radius: 0.5rem;
+            padding: 0.3rem 0.8rem;
+            color: #e0e0e0;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .copy-btn-inline:hover {
+            background: #5300a0;
+        }
+
+        .error-message {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1.5px solid rgba(239, 68, 68, 0.3);
+            border-radius: 0.7rem;
+            padding: 1rem;
+            color: #ef4444;
+            margin-bottom: 1rem;
+            display: none;
+        }
+
+        .success-message {
+            background: rgba(34, 197, 94, 0.1);
+            border: 1.5px solid rgba(34, 197, 94, 0.3);
+            border-radius: 0.7rem;
+            padding: 1rem;
+            color: #22c55e;
+            margin-bottom: 1rem;
+            display: none;
+        }
+
+        .balance-info {
+            font-size: 0.9rem;
+            color: gray;
+            margin-bottom: 1rem;
+        }
+
+        .login-prompt {
+            text-align: center;
+            padding: 3rem;
+        }
+
+        .login-prompt h2 {
+            margin-bottom: 1rem;
+        }
+
+        .login-prompt p {
+            color: gray;
+            margin-bottom: 2rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1 class="logo" data-aos="fade-down" data-aos-duration="1500">NodeLoom</h1>
+            <nav>
+                <a href="index.html" data-aos="fade-down" data-aos-duration="1500">Home</a>
+                <a href="wallet.html" data-aos="fade-down" data-aos-duration="1600">Wallet</a>
+                <a href="transact.html" data-aos="fade-down" data-aos-duration="1700">Transact</a>
+                <a href="history.html" data-aos="fade-down" data-aos-duration="1750">History</a>
+                <a href="support.html" data-aos="fade-down" data-aos-duration="1900">Support</a>
+            </nav>
+            <a href="signin.html" class="btn-signin" data-aos="fade-down" data-aos-duration="1500">Account</a>
+        </header>
+
+        <main>
+            <div class="transaction-container">
+                <div class="transaction-card" data-aos="fade-zoom-in" data-aos-easing="ease-in-back" data-aos-delay="300" data-aos-offset="0">
+                    <div class="transaction-header">
+                        <h1>Transact</h1>
+                    </div>
+
+                    <!-- Login prompt -->
+                    <div id="login-prompt" class="login-prompt" style="display: none;">
+                        <h2>Please Login First</h2>
+                        <p>You need to be logged in to perform transactions.</p>
+                        <a href="signin.html" class="btn-signing-main" style="padding: 1rem 2rem; font-size: 1rem; text-decoration: none; display: inline-block;">Go to Sign In</a>
+                    </div>
+
+                    <!-- Transaction content -->
+                    <div id="transaction-content">
+                        <div class="transaction-tabs">
+                            <button class="transaction-tab active" id="send-tab">Send</button>
+                            <button class="transaction-tab" id="receive-tab">Receive</button>
+                        </div>
+
+                        <div id="error-message" class="error-message"></div>
+                        <div id="success-message" class="success-message"></div>
+
+                        <!-- Send Form -->
+                        <form class="transaction-form active" id="send-form">
+                            <label>Select Currency</label>
+                            <div class="currency-selector">
+                                <button type="button" class="currency-btn active" data-currency="BTC">BTC</button>
+                                <button type="button" class="currency-btn" data-currency="ETH">ETH</button>
+                                <button type="button" class="currency-btn" data-currency="SOL">SOL</button>
+                                <button type="button" class="currency-btn" data-currency="DOGE">DOGE</button>
+                            </div>
+
+                            <div class="balance-info" id="balance-info">Balance: —</div>
+
+                            <label for="receiver-address">Receiver Address</label>
+                            <input type="text" id="receiver-address" name="receiver" placeholder="Enter receiver's public address" class="input-field" required>
+
+                            <label for="send-amount">Amount</label>
+                            <input type="number" id="send-amount" name="amount" placeholder="Enter amount" class="input-field" step="0.00000001" min="0" required>
+
+                            <button type="submit" class="btn-signing-main" style="width: 100%; padding: 1rem; font-size: 1rem; margin-top: 1rem;">Send Transaction</button>
+                        </form>
+
+                        <!-- Receive Form -->
+                        <form class="transaction-form" id="receive-form">
+                            <label>Select Currency</label>
+                            <div class="currency-selector">
+                                <button type="button" class="currency-btn active" data-currency="BTC">BTC</button>
+                                <button type="button" class="currency-btn" data-currency="ETH">ETH</button>
+                                <button type="button" class="currency-btn" data-currency="SOL">SOL</button>
+                                <button type="button" class="currency-btn" data-currency="DOGE">DOGE</button>
+                            </div>
+
+                            <label>Your Receive Address</label>
+                            <div class="receive-address-display">
+                                <span id="receive-address-text">—</span>
+                                <button type="button" class="copy-btn-inline" id="copy-address-btn">Copy</button>
+                            </div>
+
+                            <p class="description" style="color: gray; font-size: 0.9rem;">
+                                Share this address to receive crypto. Make sure the sender uses the correct address for the selected currency.
+                            </p>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://unpkg.com/aos@next/dist/aos.js"></script>
+    <script>
+        AOS.init();
+
+        let currentCurrency = 'BTC';
+
+        // Base58 character set (excluding 0, O, I, l)
+        const BASE58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+
+        // Simple Base58-like encoding helper
+        function encodeBase58Like(hashStr) {
+            let result = '';
+            for (let i = 0; i < hashStr.length; i += 2) {
+                const byte = parseInt(hashStr.substr(i, 2), 16);
+                result += BASE58[byte % BASE58.length];
+            }
+            return result;
+        }
+
+        // Hash function using Web Crypto API
+        async function hashString(str) {
+            const encoder = new TextEncoder();
+            const data = encoder.encode(str);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        // Derive address from seed phrase for a specific cryptocurrency
+        async function deriveAddress(seedPhrase, symbol) {
+            const userid = localStorage.getItem('currentUser');
+            if (!userid) return null;
+
+            // Check if already derived and stored
+            const storageKey = `derived_addr_${userid}_${symbol}`;
+            const stored = localStorage.getItem(storageKey);
+            if (stored) return stored;
+
+            // Derive deterministic address from seed phrase using multiple hash iterations
+            const seedWithSymbol = seedPhrase + '_' + symbol + '_' + userid;
+            let hash = await hashString(seedWithSymbol);
+            
+            // Additional hash for better distribution
+            hash = await hashString(hash + symbol);
+            
+            let address = '';
+            
+            // Generate address based on cryptocurrency format
+            switch(symbol) {
+                case 'BTC':
+                    // Bitcoin address format: starts with 1, ~34 chars, alphanumeric
+                    const btcEncoded = encodeBase58Like(hash);
+                    address = '1' + btcEncoded.substring(0, 33);
+                    break;
+                case 'ETH':
+                    // Ethereum address format: starts with 0x, 42 chars total (40 hex chars)
+                    address = '0x' + hash.substring(0, 40);
+                    break;
+                case 'SOL':
+                    // Solana address format: Base58, ~44 chars
+                    const solHash = await hashString(hash + 'SOL');
+                    const solEncoded = encodeBase58Like(solHash);
+                    address = solEncoded.substring(0, 44);
+                    break;
+                case 'DOGE':
+                    // Dogecoin address format: starts with D, ~34 chars, alphanumeric
+                    const dogeHash = await hashString(hash + 'DOGE');
+                    const dogeEncoded = encodeBase58Like(dogeHash);
+                    address = 'D' + dogeEncoded.substring(0, 33);
+                    break;
+                default:
+                    return null;
+            }
+
+            // Store the derived address
+            localStorage.setItem(storageKey, address);
+            return address;
+        }
+
+        // Get address for current logged-in user's cryptocurrency
+        async function getStoredAddress(symbol) {
+            const userid = localStorage.getItem('currentUser');
+            if (!userid) return null;
+
+            // Get seed phrase for this user
+            const seedPhrase = localStorage.getItem(`seedPhrase_${userid}`);
+            if (!seedPhrase) {
+                console.error('No seed phrase found for user');
+                return null;
+            }
+
+            // Derive address from seed phrase
+            return await deriveAddress(seedPhrase, symbol);
+        }
+
+        // Check login status
+        function checkLoginStatus() {
+            const currentUser = localStorage.getItem('currentUser');
+            const loginPrompt = document.getElementById('login-prompt');
+            const transactionContent = document.getElementById('transaction-content');
+            
+            if (!currentUser) {
+                if (loginPrompt) loginPrompt.style.display = 'block';
+                if (transactionContent) transactionContent.style.display = 'none';
+                return false;
+            } else {
+                if (loginPrompt) loginPrompt.style.display = 'none';
+                if (transactionContent) transactionContent.style.display = 'block';
+                return true;
+            }
+        }
+
+        function showError(message) {
+            const errorEl = document.getElementById('error-message');
+            errorEl.textContent = message;
+            errorEl.style.display = 'block';
+            document.getElementById('success-message').style.display = 'none';
+        }
+
+        function showSuccess(message) {
+            const successEl = document.getElementById('success-message');
+            successEl.textContent = message;
+            successEl.style.display = 'block';
+            document.getElementById('error-message').style.display = 'none';
+        }
+
+        function hideMessages() {
+            document.getElementById('error-message').style.display = 'none';
+            document.getElementById('success-message').style.display = 'none';
+        }
+
+        // Tab switching
+        document.getElementById('send-tab').addEventListener('click', async () => {
+            document.getElementById('send-tab').classList.add('active');
+            document.getElementById('receive-tab').classList.remove('active');
+            document.getElementById('send-form').classList.add('active');
+            document.getElementById('receive-form').classList.remove('active');
+            hideMessages();
+            await updateReceiveAddress();
+        });
+
+        document.getElementById('receive-tab').addEventListener('click', async () => {
+            document.getElementById('receive-tab').classList.add('active');
+            document.getElementById('send-tab').classList.remove('active');
+            document.getElementById('receive-form').classList.add('active');
+            document.getElementById('send-form').classList.remove('active');
+            hideMessages();
+            await updateReceiveAddress();
+        });
+
+        // Currency selector
+        document.querySelectorAll('.currency-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                document.querySelectorAll('.currency-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentCurrency = btn.dataset.currency;
+                await updateReceiveAddress();
+                await updateBalance();
+            });
+        });
+
+        async function updateReceiveAddress() {
+            const address = await getStoredAddress(currentCurrency);
+            const receiveAddressText = document.getElementById('receive-address-text');
+            if (receiveAddressText) {
+                receiveAddressText.textContent = address || '—';
+            }
+        }
+
+        // Balance fetching functions (same as wallet.html)
+        async function fetchBtcBalance(symbol, address) {
+            try {
+                const res = await fetch(`https://blockstream.info/api/address/${address}`);
+                if (!res.ok) {
+                    if (res.status === 404 || res.status === 400) return 0;
+                    throw new Error('BTC address fetch failed');
+                }
+                const data = await res.json();
+                const funded = (data.chain_stats?.funded_txo_sum || 0);
+                const spent = (data.chain_stats?.spent_txo_sum || 0);
+                const confirmedSats = funded - spent;
+                return confirmedSats / 1e8;
+            } catch (e) {
+                console.warn(`BTC balance fetch warning:`, e.message);
+                return 0;
+            }
+        }
+
+        async function fetchEthBalance(symbol, address) {
+            if (!address) return 0;
+            try {
+                const apiKey = "GZYKFSWQH4193RRECPZP8Y28KPBS9TKD8P";
+                const url = `https://api.etherscan.io/api?module=account&action=balance&address=${address}&tag=latest&apikey=${apiKey}`;
+                const res = await fetch(url);
+                if (!res.ok) return 0;
+                const data = await res.json();
+                if (data.status !== "1" || !data.result) return 0;
+                const balanceWei = BigInt(data.result);
+                return Number(balanceWei) / 1e18;
+            } catch (e) {
+                console.warn(`ETH balance fetch error:`, e.message);
+                return 0;
+            }
+        }
+
+        async function fetchSolBalance(symbol, address) {
+            if (!address) return 0;
+            try {
+                const res = await fetch(`https://public-api.solscan.io/account/${address}`);
+                if (!res.ok) return 0;
+                const data = await res.json();
+                const lamports = typeof data?.lamports === 'number' ? data.lamports : 0;
+                return lamports / 1e9;
+            } catch (e) {
+                return 0;
+            }
+        }
+
+        async function fetchDogeBalance(symbol, address) {
+            if (!address) return 0;
+            try {
+                const url = `https://api.blockchair.com/dogecoin/dashboards/address/${address}`;
+                const res = await fetch(url);
+                if (!res.ok) return 0;
+                const data = await res.json();
+                const entry = data?.data?.[address]?.address;
+                return entry?.balance ? parseFloat(entry.balance) / 1e8 : 0;
+            } catch (e) {
+                return 0;
+            }
+        }
+
+        const balanceFetchers = {
+            BTC: fetchBtcBalance,
+            ETH: fetchEthBalance,
+            SOL: fetchSolBalance,
+            DOGE: fetchDogeBalance
+        };
+
+        let currentBalance = 0;
+
+        async function updateBalance() {
+            const balanceInfo = document.getElementById('balance-info');
+            if (!balanceInfo) return;
+            
+            const address = await getStoredAddress(currentCurrency);
+            if (!address) {
+                balanceInfo.textContent = 'Balance: —';
+                currentBalance = 0;
+                return;
+            }
+
+            balanceInfo.textContent = 'Balance: Loading...';
+            try {
+                const fetcher = balanceFetchers[currentCurrency];
+                if (fetcher) {
+                    currentBalance = await fetcher(currentCurrency, address);
+                    balanceInfo.textContent = `Balance: ${currentBalance.toFixed(8)} ${currentCurrency}`;
+                } else {
+                    balanceInfo.textContent = 'Balance: —';
+                    currentBalance = 0;
+                }
+            } catch (e) {
+                balanceInfo.textContent = 'Balance: Error';
+                currentBalance = 0;
+            }
+        }
+
+        // Store transaction in localStorage
+        function storeTransaction(transaction) {
+            const userid = localStorage.getItem('currentUser');
+            if (!userid) return;
+
+            const transactions = JSON.parse(localStorage.getItem(`transactions_${userid}`) || '[]');
+            transactions.push(transaction);
+            localStorage.setItem(`transactions_${userid}`, JSON.stringify(transactions));
+        }
+
+        // Generate transaction ID
+        function generateTxId() {
+            return '0x' + Array.from(crypto.getRandomValues(new Uint8Array(32)))
+                .map(b => b.toString(16).padStart(2, '0')).join('').substring(0, 66);
+        }
+
+        // Copy address
+        document.getElementById('copy-address-btn').addEventListener('click', async () => {
+            const address = await getStoredAddress(currentCurrency);
+            if (!address || address === '—') {
+                showError('No address available for this currency. Please set an address in the Wallet page.');
+                return;
+            }
+
+            navigator.clipboard.writeText(address).then(() => {
+                showSuccess('Address copied to clipboard!');
+            }).catch(() => {
+                const textArea = document.createElement('textarea');
+                textArea.value = address;
+                textArea.style.position = 'fixed';
+                textArea.style.opacity = '0';
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                showSuccess('Address copied to clipboard!');
+            });
+        });
+
+        // Validate address format
+        function validateAddress(address, currency) {
+            if (!address || address.trim() === '') return false;
+            
+            switch(currency) {
+                case 'BTC':
+                    return address.length >= 26 && address.length <= 62 && (address.startsWith('1') || address.startsWith('3') || address.startsWith('bc1'));
+                case 'ETH':
+                    return address.startsWith('0x') && address.length === 42 && /^0x[a-fA-F0-9]{40}$/.test(address);
+                case 'SOL':
+                    return address.length >= 32 && address.length <= 44 && /^[A-HJ-NP-Za-km-z1-9]+$/.test(address);
+                case 'DOGE':
+                    return address.startsWith('D') && address.length >= 26 && address.length <= 34;
+                default:
+                    return address.length > 0;
+            }
+        }
+
+        // Send form submission
+        document.getElementById('send-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            hideMessages();
+
+            const receiverAddress = document.getElementById('receiver-address').value.trim();
+            const amount = parseFloat(document.getElementById('send-amount').value);
+            const submitBtn = document.getElementById('send-form').querySelector('button[type="submit"]');
+
+            // Validation
+            if (!receiverAddress) {
+                showError('Please enter a receiver address.');
+                return;
+            }
+
+            if (!validateAddress(receiverAddress, currentCurrency)) {
+                showError(`Invalid ${currentCurrency} address format. Please check and try again.`);
+                return;
+            }
+
+            if (!amount || amount <= 0 || isNaN(amount)) {
+                showError('Please enter a valid amount greater than 0.');
+                return;
+            }
+
+            // Check balance
+            if (currentBalance === 0) {
+                showError(`Insufficient balance. Your ${currentCurrency} balance is 0. Please fund your wallet first.`);
+                return;
+            }
+
+            if (amount > currentBalance) {
+                showError(`Insufficient balance. You have ${currentBalance.toFixed(8)} ${currentCurrency}, but trying to send ${amount} ${currentCurrency}.`);
+                return;
+            }
+
+            // Check for transaction fees (simplified - assume 0.001 fee)
+            const estimatedFee = 0.001;
+            if (amount + estimatedFee > currentBalance) {
+                showError(`Insufficient balance including transaction fees. Need ${(amount + estimatedFee).toFixed(8)} ${currentCurrency} (including ~${estimatedFee} ${currentCurrency} fee).`);
+                return;
+            }
+
+            // Disable submit button
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Processing...';
+
+            // Create pending transaction
+            const txId = generateTxId();
+            const transaction = {
+                id: txId,
+                txid: null,
+                type: 'send',
+                currency: currentCurrency,
+                amount: amount,
+                address: receiverAddress,
+                status: 'pending',
+                timestamp: Date.now(),
+                message: null
+            };
+
+            // Store pending transaction
+            storeTransaction(transaction);
+
+            // Show pending message
+            showSuccess(`Transaction initiated: Sending ${amount} ${currentCurrency} to ${receiverAddress.substring(0, 10)}... (TX: ${txId.substring(0, 16)}...)`);
+
+            // Simulate transaction processing (in real app, this would be actual blockchain transaction)
+            setTimeout(async () => {
+                try {
+                    // Simulate transaction confirmation (80% success rate for demo)
+                    const success = Math.random() > 0.2;
+                    
+                    // Update transaction status
+                    const userid = localStorage.getItem('currentUser');
+                    const transactions = JSON.parse(localStorage.getItem(`transactions_${userid}`) || '[]');
+                    const txIndex = transactions.findIndex(tx => tx.id === transaction.id);
+                    
+                    if (txIndex !== -1) {
+                        if (success) {
+                            transactions[txIndex].status = 'success';
+                            transactions[txIndex].txid = txId;
+                            transactions[txIndex].message = 'Transaction confirmed on blockchain';
+                            showSuccess(`✅ Transaction successful! ${amount} ${currentCurrency} sent to ${receiverAddress.substring(0, 10)}... (TX ID: ${txId.substring(0, 16)}...)`);
+                        } else {
+                            transactions[txIndex].status = 'failed';
+                            transactions[txIndex].message = 'Transaction failed: Network error or insufficient gas';
+                            showError(`❌ Transaction failed: Network error or insufficient gas. Please try again.`);
+                        }
+                        localStorage.setItem(`transactions_${userid}`, JSON.stringify(transactions));
+                    }
+
+                    // Reset form and update balance
+                    document.getElementById('send-form').reset();
+                    await updateBalance();
+                    
+                } catch (error) {
+                    showError(`Transaction error: ${error.message}`);
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Send Transaction';
+                    setTimeout(() => {
+                        hideMessages();
+                    }, 8000);
+                }
+            }, 3000); // Simulate 3 second processing time
+        });
+
+        // Check for URL parameters
+        function checkURLParams() {
+            const params = new URLSearchParams(window.location.search);
+            const currency = params.get('currency');
+            const address = params.get('address');
+
+            if (currency) {
+                currentCurrency = currency.toUpperCase();
+                document.querySelectorAll('.currency-btn').forEach(btn => {
+                    if (btn.dataset.currency === currentCurrency) {
+                        btn.classList.add('active');
+                    } else {
+                        btn.classList.remove('active');
+                    }
+                });
+                
+                // Switch to send tab
+                document.getElementById('send-tab').click();
+                
+                if (address) {
+                    document.getElementById('receiver-address').value = address;
+                }
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (checkLoginStatus()) {
+                await updateReceiveAddress();
+                await updateBalance();
+                checkURLParams();
+                
+                // Update balance when currency changes
+                document.querySelectorAll('.currency-btn').forEach(btn => {
+                    btn.addEventListener('click', async () => {
+                        await updateBalance();
+                    });
+                });
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account | NodeLoom</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://unpkg.com/aos@next/dist/aos.css" />
+    <link rel="icon" href="./search_8036064.png" type="image/x-icon">
+    <style>
+        .auth-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: calc(90vh - 6rem);
+            padding: 2rem;
+        }
+
+        .auth-card {
+            background: linear-gradient(135deg, #232323 80%, #181818 100%);
+            border: 1.5px solid #232323;
+            border-radius: 2rem;
+            box-shadow: 0 8px 32px 0 rgba(10,132,255,0.10), 0 1.5px 8px 0 rgba(138,43,226,0.08);
+            padding: 3rem;
+            max-width: 500px;
+            width: 100%;
+            margin: 2rem 0;
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .auth-header h1 {
+            font-size: 2.5rem;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+        }
+
+        .auth-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid #2a2a2a;
+        }
+
+        .auth-tab {
+            flex: 1;
+            padding: 1rem;
+            background: none;
+            border: none;
+            color: gray;
+            font-size: 1.1rem;
+            font-weight: 500;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s ease;
+        }
+
+        .auth-tab.active {
+            color: #5300a0;
+            border-bottom-color: #5300a0;
+        }
+
+        .auth-tab:hover {
+            color: #e0e0e0;
+        }
+
+        .auth-form {
+            display: none;
+        }
+
+        .auth-form.active {
+            display: block;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            background: rgba(36,36,36,0.95);
+            border: 1.5px solid #2a2a2a;
+            border-radius: 0.7rem;
+            color: #e0e0e0;
+            font-size: 1rem;
+            transition: all 0.2s ease;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: #5300a0;
+            box-shadow: 0 0 0 3px rgba(83, 0, 160, 0.1);
+        }
+
+        .input-field::placeholder {
+            color: #666;
+        }
+
+        .auth-form label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #bdbdbd;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .auth-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .error-message {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1.5px solid rgba(239, 68, 68, 0.3);
+            border-radius: 0.7rem;
+            padding: 1rem;
+            color: #ef4444;
+            margin-bottom: 1rem;
+            display: none;
+        }
+
+        .success-message {
+            background: rgba(34, 197, 94, 0.1);
+            border: 1.5px solid rgba(34, 197, 94, 0.3);
+            border-radius: 0.7rem;
+            padding: 1rem;
+            color: #22c55e;
+            margin-bottom: 1rem;
+            display: none;
+        }
+
+        .logout-section {
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .logout-section h2 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .logout-section p {
+            color: gray;
+            margin-bottom: 2rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1 class="logo" data-aos="fade-down" data-aos-duration="1500">NodeLoom</h1>
+            <nav>
+                <a href="index.html" data-aos="fade-down" data-aos-duration="1500">Home</a>
+                <a href="wallet.html" data-aos="fade-down" data-aos-duration="1600">Wallet</a>
+                <a href="transact.html" data-aos="fade-down" data-aos-duration="1700">Transact</a>
+                <a href="history.html" data-aos="fade-down" data-aos-duration="1750">History</a>
+                <a href="support.html" data-aos="fade-down" data-aos-duration="1900">Support</a>
+            </nav>
+            <a href="signin.html" class="btn-signin" data-aos="fade-down" data-aos-duration="1500">Account</a>
+        </header>
+
+        <main>
+            <div class="auth-container">
+                <div class="auth-card" data-aos="fade-zoom-in" data-aos-easing="ease-in-back" data-aos-delay="300" data-aos-offset="0">
+                    <div class="auth-header">
+                        <h1>Account</h1>
+                    </div>
+
+                    <!-- Logged out view -->
+                    <div id="logged-out-view">
+                        <div class="auth-tabs">
+                            <button class="auth-tab active" id="signin-tab">Sign In</button>
+                            <button class="auth-tab" id="signup-tab">Sign Up</button>
+                        </div>
+
+                        <div id="error-message" class="error-message"></div>
+                        <div id="success-message" class="success-message"></div>
+
+                        <!-- Sign In Form -->
+                        <form class="auth-form active" id="signin-form">
+                            <label for="signin-userid">User ID</label>
+                            <input type="text" id="signin-userid" name="userid" placeholder="Enter your User ID" class="input-field" required>
+                            
+                            <label for="signin-password">Password</label>
+                            <input type="password" id="signin-password" name="password" placeholder="Enter your password" class="input-field" required>
+                            
+                            <div class="auth-actions">
+                                <button type="submit" class="btn-signing-main" style="width: 100%; padding: 1rem; font-size: 1rem;">Sign In</button>
+                            </div>
+                        </form>
+
+                        <!-- Sign Up redirect -->
+                        <div class="auth-form" id="signup-form">
+                            <p style="text-align: center; color: gray; margin-bottom: 2rem;">
+                                Click the Sign Up tab above or 
+                                <a href="signup.html" style="color: #5300a0; text-decoration: none;">click here</a> 
+                                to create a new account.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Logged in view -->
+                    <div id="logged-in-view" style="display: none;">
+                        <div class="logout-section">
+                            <h2>Welcome, <span id="logged-userid"></span>!</h2>
+                            <p>You are successfully logged in.</p>
+                            <button class="btn-signing-main" id="logout-btn" style="width: 100%; padding: 1rem; font-size: 1rem;">Log Out</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://unpkg.com/aos@next/dist/aos.js"></script>
+    <script>
+        AOS.init();
+
+        // Check if user is logged in
+        function checkLoginStatus() {
+            const currentUser = localStorage.getItem('currentUser');
+            if (currentUser) {
+                document.getElementById('logged-out-view').style.display = 'none';
+                document.getElementById('logged-in-view').style.display = 'block';
+                document.getElementById('logged-userid').textContent = currentUser;
+            } else {
+                document.getElementById('logged-out-view').style.display = 'block';
+                document.getElementById('logged-in-view').style.display = 'none';
+            }
+        }
+
+        // Tab switching
+        document.getElementById('signin-tab').addEventListener('click', () => {
+            document.getElementById('signin-tab').classList.add('active');
+            document.getElementById('signup-tab').classList.remove('active');
+            document.getElementById('signin-form').classList.add('active');
+            document.getElementById('signup-form').classList.remove('active');
+            hideMessages();
+        });
+
+        document.getElementById('signup-tab').addEventListener('click', () => {
+            // Redirect to signup page
+            window.location.href = 'signup.html';
+        });
+
+        function showError(message) {
+            const errorEl = document.getElementById('error-message');
+            errorEl.textContent = message;
+            errorEl.style.display = 'block';
+            document.getElementById('success-message').style.display = 'none';
+        }
+
+        function showSuccess(message) {
+            const successEl = document.getElementById('success-message');
+            successEl.textContent = message;
+            successEl.style.display = 'block';
+            document.getElementById('error-message').style.display = 'none';
+        }
+
+        function hideMessages() {
+            document.getElementById('error-message').style.display = 'none';
+            document.getElementById('success-message').style.display = 'none';
+        }
+
+
+        // Sign In form submission
+        document.getElementById('signin-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            hideMessages();
+
+            const userid = document.getElementById('signin-userid').value.trim();
+            const password = document.getElementById('signin-password').value;
+
+            // Check if user exists
+            const userData = localStorage.getItem(`user_${userid}`);
+            if (!userData) {
+                showError('Invalid User ID or Password!');
+                return;
+            }
+
+            const user = JSON.parse(userData);
+            if (user.password !== password) {
+                showError('Invalid User ID or Password!');
+                return;
+            }
+
+            // Check if seed phrase exists for this user
+            const seedPhrase = localStorage.getItem(`seedPhrase_${userid}`);
+            if (!seedPhrase) {
+                showError('Account not fully set up. Please sign up again.');
+                return;
+            }
+
+            // Login successful
+            localStorage.setItem('currentUser', userid);
+            showSuccess('Login successful! Redirecting...');
+            setTimeout(() => {
+                window.location.href = 'wallet.html';
+            }, 1000);
+        });
+
+        // Logout
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            localStorage.removeItem('currentUser');
+            checkLoginStatus();
+        });
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            checkLoginStatus();
+        });
+    </script>
+</body>
+</html>
